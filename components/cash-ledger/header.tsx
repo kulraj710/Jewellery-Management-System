@@ -31,7 +31,7 @@ export function Header() {
             width="50"
             height="50"
           />
-          <span className="text-xl font-bold text-gray-700">
+          <span className="text-xl font-bold text-gray-700 dark:text-gray-100">
             &nbsp; Vaibhav Jewellers
           </span>
         </Link>

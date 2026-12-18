@@ -37,6 +37,9 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebase";
 import { formatCurrency } from "@/utils/currency";
+import Link from "next/link";
+import { AlertTriangle, Plus } from "lucide-react";
+import { describeFirebaseError, type FriendlyError } from "@/lib/firebase-errors";
 import ViewInvoiceButton from "./invoice-list/ViewInvoiceButton";
 import PrintInvoiceButton from "./invoice-list/PrintInvoiceButtons";
 import DeleteInvoiceButton from "./invoice-list/DeleteInvoiceButton";
@@ -55,6 +58,7 @@ export function InvoicesPageComponent() {
   const [totalEntries, setTotalEntries] = useState(0);
   const [isSearching, setIsSearching] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<FriendlyError | null>(null);
 
   // Initial load - fetch first page and all invoices for search
   useEffect(() => {
@@ -90,6 +94,7 @@ export function InvoicesPageComponent() {
         setTotalEntries(allSnapshot.size);
       } catch (error) {
         console.error("Error fetching invoices:", error);
+        setLoadError(describeFirebaseError(error));
       } finally {
         setIsLoading(false);
       }
@@ -191,13 +196,20 @@ export function InvoicesPageComponent() {
   }, [displayedInvoices, selectedDate]);
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div>
       {/* Table */}
       <div className="max-w-8xl mx-auto py-6 sm:px-6 lg:px-8">
         <Card>
           <CardContent>
             <div className="px-4 py-6 sm:px-0">
-              <h1 className="text-2xl font-semibold text-gray-900">Invoices</h1>
+              <div className="flex items-center justify-between">
+                <h1 className="text-2xl font-semibold">Invoices</h1>
+                <Button asChild>
+                  <Link href="/invoice-create">
+                    <Plus /> New invoice
+                  </Link>
+                </Button>
+              </div>
 
               <div className="mt-4 flex justify-between items-center">
                 <div className="flex items-center space-x-2">
@@ -277,6 +289,20 @@ export function InvoicesPageComponent() {
                   <div className="text-center py-8">
                     <p className="text-gray-500">Loading invoices...</p>
                   </div>
+                ) : loadError ? (
+                  <div
+                    className="flex gap-3 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
+                    role="alert"
+                  >
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <div>
+                      <p className="font-semibold">
+                        Couldn&apos;t load invoices: {loadError.title}
+                      </p>
+                      <p>{loadError.detail}</p>
+                      <p className="mt-1 text-xs opacity-80">({loadError.code})</p>
+                    </div>
+                  </div>
                 ) : filteredInvoices.length === 0 ? (
                   <div className="text-center py-8">
                     <p className="text-gray-500">
@@ -343,7 +369,7 @@ export function InvoicesPageComponent() {
               </div>
 
               {/* Pagination and Total Rows */}
-              <div className="mt-4 flex items-center justify-between">
+              <div className={loadError ? "hidden" : "mt-4 flex items-center justify-between"}>
                 {isSearching ? (
                   <div>
                     Found {filteredInvoices.length} result{filteredInvoices.length !== 1 ? 's' : ''}

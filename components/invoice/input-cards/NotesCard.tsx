@@ -1,29 +1,22 @@
 import React from "react";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 
-const NotesCard = ({invoiceData, setInvoiceData} : any) => {
+const NotesCard = ({ invoiceData, setInvoiceData }: any) => {
   return (
-    <Card className="border-slate-200">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-          <span className="bg-purple-100 text-purple-700 w-6 h-6 rounded-full flex items-center justify-center text-xs">4</span>
-          Notes
-        </CardTitle>
+    <Card className="shadow-sm">
+      <CardHeader className="p-4 pb-3">
+        <CardTitle className="text-base">Notes</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-4 pt-0">
         <Textarea
-          placeholder="Add any additional notes or terms that will appear on your invoice..."
-          value={invoiceData.note}
+          id="note"
+          placeholder="Anything written here is printed on the invoice."
+          value={invoiceData.note ?? ""}
           onChange={(e) =>
             setInvoiceData({ ...invoiceData, note: e.target.value })
           }
-          className="resize-none h-20 text-sm"
+          className="h-20 min-h-0 resize-none"
         />
       </CardContent>
     </Card>

@@ -1,165 +1,176 @@
 "use client";
 
-import React, {useState, useEffect} from "react";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import React from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+import { GST_RATE_PERCENT, formatINR, toNum } from "@/lib/invoice-math";
 
-
-const BillingCard = ({invoiceData, setInvoiceData, cgst, sgst, setSgst, setCgst, discount, setDiscount, netAmount, setNetAmount, finalAmount, setFinalAmount, totalToShow} : any) => {
-
-  const calculateValuesWithPercent = (val: any = "") => {
-    setCgst(0);
-    setSgst(0);
-    setNetAmount(0);
-    setFinalAmount(0);
-  
-    // Ensure `val` is a string
-    const valStr = String(val).trim(); 
-  
-    // Parse the discount input as a float
-    const discountValue = parseFloat(valStr) || 0;
-    let netAmountValue;
-  
-    if (!valStr.endsWith("%")) {
-      // Calculate the net amount
-      netAmountValue = totalToShow - discountValue;
-    } else {
-      netAmountValue = totalToShow - (totalToShow * (discountValue / 100));
-    }
-  
-    // Calculate CGST and SGST (1.5% of net amount)
-    const cgstValue = (netAmountValue * 1.5) / 100;
-    const sgstValue = (netAmountValue * 1.5) / 100;
-  
-    // Calculate the total amount
-    const totalAmountValue = netAmountValue + cgstValue + sgstValue;
-  
-    // Update state with the calculated values
-    setNetAmount(netAmountValue.toFixed(2));
-    setCgst(cgstValue.toFixed(2));
-    setSgst(sgstValue.toFixed(2));
-    setFinalAmount(totalAmountValue.toFixed(2));
-  };
-  
-
-useEffect(() => {
-  calculateValuesWithPercent(discount);
-}, [invoiceData, totalToShow]);
-
-
-const handleDiscountChange = (event : any) => {
-  const newValue = event.target.value;
-      setDiscount(newValue);
-      calculateValuesWithPercent(newValue);
+type Totals = {
+  subtotal: number;
+  discountAmount: number;
+  net: number;
+  cgst: number;
+  sgst: number;
+  total: number;
 };
 
+type Props = {
+  totals: Totals;
+  discount: string;
+  setDiscount: (value: string) => void;
+  payment: string;
+  setPayment: (value: string) => void;
+  children?: React.ReactNode;
+};
+
+const Row = ({
+  label,
+  value,
+  muted = false,
+  testId,
+}: {
+  label: string;
+  value: string;
+  muted?: boolean;
+  testId?: string;
+}) => (
+  <div className="flex items-center justify-between text-sm">
+    <span className="text-muted-foreground">{label}</span>
+    <span
+      className={cn("tabular-nums", muted && "text-muted-foreground")}
+      data-testid={testId}
+    >
+      {value}
+    </span>
+  </div>
+);
+
+const BillingCard = ({
+  totals,
+  discount,
+  setDiscount,
+  payment,
+  setPayment,
+  children,
+}: Props) => {
+  const outstanding = totals.total - toNum(payment);
+  const hasItems = totals.subtotal !== 0;
+  const isPercent = discount.trim().endsWith("%");
+
   return (
-    <Card className="border-slate-200">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-          <span className="bg-orange-100 text-orange-700 w-6 h-6 rounded-full flex items-center justify-center text-xs">3</span>
-          Billing & Payment
-        </CardTitle>
+    <Card className="shadow-sm">
+      <CardHeader className="p-4 pb-3">
+        <CardTitle className="text-base">Bill summary</CardTitle>
       </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-4 gap-3">
-          {/* Calculation Fields */}
-          <div className="space-y-1">
-            <Label htmlFor="discount" className="text-xs font-medium">Discount</Label>
+      <CardContent className="space-y-3 p-4 pt-0">
+        <Row label="Items total" value={formatINR(totals.subtotal)} testId="sum-subtotal" />
+
+        <div className="flex items-center justify-between gap-3">
+          <Label htmlFor="discount" className="text-sm font-normal text-muted-foreground">
+            Discount
+          </Label>
+          <div className="flex items-center gap-2">
+            {isPercent && totals.discountAmount !== 0 && (
+              <span className="text-xs tabular-nums text-muted-foreground">
+                −{formatINR(totals.discountAmount)}
+              </span>
+            )}
             <Input
               id="discount"
-              placeholder="e.g., 100 or 10%"
+              placeholder="500 or 5%"
               value={discount}
-              onChange={handleDiscountChange}
-              className="h-9"
-            />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="netAmount" className="text-xs font-medium">Net Amount</Label>
-            <Input
-              id="netAmount"
-              type="number"
-              placeholder="Net amount"
-              value={netAmount}
-              readOnly
-              className="h-9 bg-gray-50"
-            />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="cgst" className="text-xs font-medium">CGST (1.5%)</Label>
-            <Input
-              id="cgst"
-              type="number"
-              placeholder="CGST"
-              value={cgst}
-              readOnly
-              className="h-9 bg-gray-50"
-            />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="sgst" className="text-xs font-medium">SGST (1.5%)</Label>
-            <Input
-              id="sgst"
-              type="number"
-              placeholder="SGST"
-              value={sgst}
-              readOnly
-              className="h-9 bg-gray-50"
+              onChange={(e) => setDiscount(e.target.value)}
+              onFocus={(e) => e.target.select()}
+              className="h-8 w-28 text-right tabular-nums"
+              inputMode="decimal"
+              autoComplete="off"
             />
           </div>
         </div>
 
-        {/* Payment Summary Section */}
-        <div className="grid grid-cols-3 gap-3 mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
-          <div className="space-y-1">
-            <Label htmlFor="totalAmount" className="text-xs font-semibold text-blue-900">Total Amount</Label>
-            <Input
-              id="totalAmount"
-              type="number"
-              placeholder="Total amount"
-              value={finalAmount}
-              readOnly
-              className="h-9 bg-white font-semibold text-blue-900 border-blue-300"
-            />
+        <div className="space-y-2 border-t pt-3">
+          <Row label="Net amount" value={formatINR(totals.net)} testId="sum-net" />
+          <Row
+            label={`CGST (${GST_RATE_PERCENT}%)`}
+            value={formatINR(totals.cgst)}
+            muted
+            testId="sum-cgst"
+          />
+          <Row
+            label={`SGST (${GST_RATE_PERCENT}%)`}
+            value={formatINR(totals.sgst)}
+            muted
+            testId="sum-sgst"
+          />
+        </div>
+
+        <div className="flex items-baseline justify-between rounded-lg bg-primary px-3 py-2.5 text-primary-foreground">
+          <span className="text-sm font-medium">Total</span>
+          <span className="text-xl font-semibold tabular-nums" data-testid="sum-total">
+            {formatINR(totals.total)}
+          </span>
+        </div>
+
+        <div className="space-y-2 pt-1">
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="payment" className="text-sm font-normal text-muted-foreground">
+              Payment received
+            </Label>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 px-2 text-xs"
+                disabled={!hasItems}
+                onClick={() => setPayment(totals.total.toFixed(2))}
+              >
+                Full
+              </Button>
+              <Input
+                id="payment"
+                type="number"
+                inputMode="decimal"
+                step="any"
+                placeholder="0"
+                value={payment}
+                onChange={(e) => setPayment(e.target.value)}
+                onFocus={(e) => e.target.select()}
+                onWheel={(e) => e.currentTarget.blur()}
+                className="h-8 w-28 text-right tabular-nums"
+              />
+            </div>
           </div>
-          <div className="space-y-1">
-            <Label htmlFor="payment" className="text-xs font-medium text-blue-900">Payment Received</Label>
-            <Input
-              id="payment"
-              type="number"
-              placeholder="Enter payment"
-              value={invoiceData.payment}
-              onChange={(e) =>
-                setInvoiceData({
-                  ...invoiceData,
-                  payment: Number(e.target.value),
-                })
-              }
-              className="h-9 bg-white border-blue-300"
-            />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="outstanding" className="text-xs font-semibold text-blue-900">Outstanding</Label>
-            <Input
-              id="outstanding"
-              type="number"
-              readOnly
-              placeholder="Outstanding amount"
-              value={(finalAmount - invoiceData.payment).toFixed(2)}
-              className="h-9 bg-white font-semibold text-red-600 border-blue-300"
-            />
+
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-medium">
+              {outstanding < -0.005 ? "Excess paid" : "Outstanding"}
+            </span>
+            <span
+              className={cn(
+                "font-semibold tabular-nums",
+                Math.abs(outstanding) < 0.005
+                  ? "text-emerald-600"
+                  : outstanding > 0
+                    ? "text-red-600"
+                    : "text-amber-600"
+              )}
+              data-testid="sum-outstanding"
+            >
+              {hasItems && Math.abs(outstanding) < 0.005
+                ? "Paid in full"
+                : formatINR(Math.abs(outstanding))}
+            </span>
           </div>
         </div>
+
+        {children && <div className="space-y-2 border-t pt-3">{children}</div>}
       </CardContent>
     </Card>
   );
 };
 
 export default BillingCard;
-
