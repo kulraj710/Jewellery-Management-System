@@ -59,10 +59,17 @@ const DeleteInvoiceButton = ({ setInvoices, invoices, invoice, onDelete }: any) 
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Are you absolutely sure?</DialogTitle>
+          <DialogTitle>Delete this invoice?</DialogTitle>
           <DialogDescription>
-            This action cannot be undone. This will permanently delete the
-            invoice and remove the data from the servers.
+            <span className="mb-2 block font-medium text-foreground">
+              {Number(invoice?.invoiceNo) ? `#${invoice.invoiceNo} · ` : ""}
+              {invoice?.name || "No name"}
+              {invoice?.totalAmt !== undefined
+                ? ` · ₹${Number(invoice.totalAmt).toLocaleString("en-IN")}`
+                : ""}
+            </span>
+            This cannot be undone. The invoice is permanently removed from the
+            database.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
